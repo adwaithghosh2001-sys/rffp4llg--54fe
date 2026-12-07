@@ -1,0 +1,19 @@
+{
+  "id": "./index.html",
+  "name": "RBI Grade B — Management Study App",
+  "short_name": "RBI Mgmt",
+  "description": "Offline RBI Grade B Management syllabus reader with verbatim textbook chapters, highlights, notes, and flashcards",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#1f5fa8",
+  "lang": "en",
+  "categories": ["education", "books"],
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

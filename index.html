@@ -1,0 +1,997 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RBI Grade B — Management Study App</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#1f5fa8">
+<style>
+:root{
+  --bg:#ffffff;--fg:#1d2024;--mut:#64748b;--ac:#1f5fa8;--ac-bg:#eff6ff;
+  --card:#f4f6fa;--bd:#d5dbe2;--ok:#16a34a;--warn:#d97706;--low:#dc2626;
+  --fs:18px;--lh:1.6;color-scheme:light;
+}
+:root[data-t=dark]{
+  --bg:#121417;--fg:#e4e7ea;--mut:#94a3b8;--ac:#7cb3ff;--ac-bg:#1e293b;
+  --card:#1b2026;--bd:#2c333b;--ok:#22c55e;--warn:#f59e0b;--low:#f87171;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs)/var(--lh) Georgia,"Times New Roman",serif;overflow-x:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+
+/* Top Header */
+header{
+  position:fixed;top:0;left:0;right:0;z-index:20;
+  background:var(--bg);border-bottom:1px solid var(--bd);
+  display:flex;align-items:center;gap:2px;
+  padding:env(safe-area-inset-top) 6px 0;
+  height:calc(48px + env(safe-area-inset-top));
+  font:15px system-ui,-apple-system,sans-serif;
+}
+header button{min-width:36px;height:42px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center}
+header button:active{background:var(--card)}
+header .t{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--mut);font-size:13.5px;font-weight:600;padding:0 6px}
+
+/* Overall Syllabus Progress Strip */
+#overallWrap{
+  position:fixed;left:0;right:0;top:calc(48px + env(safe-area-inset-top));z-index:19;
+  background:var(--card);border-bottom:1px solid var(--bd);
+  padding:5px 14px;font:12px system-ui,-apple-system,sans-serif;
+  display:flex;align-items:center;gap:10px;
+}
+#overallTxt{color:var(--mut);white-space:nowrap;font-weight:600}
+.pbar-track{flex:1;height:6px;background:var(--bd);border-radius:99px;overflow:hidden}
+.pbar-fill{height:100%;width:0%;background:var(--ac);border-radius:99px;transition:width .25s ease,background-color .25s ease}
+#readBar{position:fixed;left:0;top:calc(48px + env(safe-area-inset-top));height:2.5px;width:0;background:var(--ok);z-index:21;pointer-events:none}
+
+/* Bottom Primary 3-Tab Navigation */
+#tabs{
+  position:fixed;bottom:0;left:0;right:0;z-index:20;
+  background:var(--bg);border-top:1px solid var(--bd);
+  display:flex;padding:4px 8px calc(4px + env(safe-area-inset-bottom));
+  font:12px system-ui,-apple-system,sans-serif;
+}
+#tabs button{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;padding:6px 4px;border-radius:10px;color:var(--mut);font-weight:600;position:relative;
+}
+#tabs button.on{color:var(--ac);background:var(--ac-bg)}
+#tabs button .ico{font-size:17px;line-height:1}
+#tabs button .bdg{
+  position:absolute;top:3px;right:calc(50% - 24px);
+  background:var(--ac);color:#fff;font-size:10px;font-weight:700;
+  padding:1px 5px;border-radius:99px;min-width:16px;text-align:center;
+}
+
+/* Main Views */
+.view{
+  max-width:44rem;margin:0 auto;
+  padding:calc(82px + env(safe-area-inset-top)) 16px calc(86px + env(safe-area-inset-bottom));
+  min-height:100vh;overflow-wrap:anywhere;
+}
+
+/* Study Material Reader Styles */
+.topic-head{
+  background:var(--card);border:1px solid var(--bd);border-radius:12px;
+  padding:14px 16px;margin-bottom:1.2em;font-family:system-ui,-apple-system,sans-serif;
+}
+.topic-crumb{font-size:12px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.topic-head h1{font:700 1.35em/1.25 system-ui,-apple-system,sans-serif;color:var(--fg);margin:6px 0 8px}
+.topic-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.pill{
+  display:inline-flex;align-items:center;gap:4px;
+  font:600 12px system-ui,-apple-system,sans-serif;
+  padding:5px 10px;border-radius:99px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);
+}
+.pill.ac{border-color:var(--ac);color:var(--ac)}
+.pill.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.pill.warn{background:#fef3c7;border-color:#f59e0b;color:#92400e}
+:root[data-t=dark] .pill.warn{background:#451a03;border-color:#d97706;color:#fcd34d}
+
+.book-jump{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.book-jump button{
+  font:600 12px system-ui,-apple-system,sans-serif;
+  padding:4px 9px;border-radius:8px;background:var(--bg);border:1px solid var(--bd);color:var(--ac);
+}
+
+.ext-box{
+  background:#fffbeb;border:1px solid #f59e0b;border-left:4px solid #d97706;
+  border-radius:10px;padding:12px 14px;margin:1em 0;
+  font:14px/1.5 system-ui,-apple-system,sans-serif;color:#78350f;
+}
+:root[data-t=dark] .ext-box{background:#291d09;border-color:#b45309;color:#fde68a}
+
+.book-banner{
+  margin:1.8em 0 .6em;padding:10px 14px;border-radius:10px;
+  background:var(--ac-bg);border-left:4px solid var(--ac);
+  font:700 14px/1.35 system-ui,-apple-system,sans-serif;color:var(--ac);
+}
+.book-banner small{display:block;font-weight:500;color:var(--mut);margin-top:2px}
+
+.pgm{
+  font:600 11.5px system-ui,-apple-system,sans-serif;color:var(--mut);
+  border-top:1px dashed var(--bd);margin:1.4em 0 .3em;padding-top:3px;
+}
+#sec h2{font:700 1.2em/1.3 system-ui,-apple-system,sans-serif;margin:1.4em 0 .4em;color:var(--ac)}
+#sec h3{font:700 1.05em/1.3 system-ui,-apple-system,sans-serif;margin:1.1em 0 .3em}
+#sec p{margin:.68em 0}
+#sec ul{padding-left:1.25em}#sec li{margin:.3em 0}
+#sec .box{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:6px 14px;margin:1em 0}
+#sec .caption{font:13px/1.4 system-ui,-apple-system,sans-serif;color:var(--mut);font-style:italic;margin:.6em 0}
+mark{background:#ffd54f;color:#000;border-radius:2px}
+
+.nav{display:flex;gap:10px;margin-top:2.2em}
+.nav button{
+  flex:1;border:1px solid var(--bd);border-radius:10px;padding:12px 10px;
+  font:600 14px system-ui,-apple-system,sans-serif;color:var(--ac);background:var(--card);
+  text-align:center;
+}
+
+/* Expandable Syllabus Drawer */
+#sh{position:fixed;inset:0;background:#0006;z-index:29;display:none}
+#sh.o{display:block}
+#d{
+  position:fixed;top:0;bottom:0;left:0;width:min(92vw,390px);
+  background:var(--bg);z-index:30;transform:translateX(-102%);transition:transform .2s ease;
+  overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 14px 48px;
+  font:14px system-ui,-apple-system,sans-serif;border-right:1px solid var(--bd);
+}
+#d.o{transform:none}
+#d input{
+  width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;
+  background:var(--card);color:var(--fg);font:15px system-ui,-apple-system,sans-serif;
+}
+#ins{
+  display:block;width:100%;margin-top:8px;padding:9px;border:1px solid var(--ac);
+  border-radius:8px;color:var(--ac);font:600 14px system-ui,-apple-system,sans-serif;
+}
+.d-sec-title{margin:16px 0 8px;color:var(--mut);font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.part-btn{
+  width:100%;display:flex;align-items:center;justify-content:space-between;
+  padding:10px 8px;margin-top:8px;background:var(--ac-bg);color:var(--ac);
+  border-radius:8px;font-weight:700;font-size:13.5px;text-align:left;
+}
+.grp{border-bottom:1px solid var(--bd);padding:4px 0}
+.grp-row{display:flex;align-items:center;gap:6px;padding:7px 4px}
+.grp-tgl{
+  flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  text-align:left;font-weight:600;font-size:13.5px;color:var(--fg);
+}
+.grp-read{
+  font-size:11.5px;font-weight:600;color:var(--ac);
+  padding:3px 7px;border:1px solid var(--bd);border-radius:6px;background:var(--card);white-space:nowrap;
+}
+.grp-bar{height:4px;background:var(--bd);border-radius:99px;overflow:hidden;margin:0 4px 6px}
+.grp-bar > div{height:100%;border-radius:99px;transition:width .2s}
+.grp-items{padding-left:10px;margin-bottom:6px}
+.t-item{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  width:100%;padding:7px 8px;border-radius:7px;text-align:left;font-size:13px;color:var(--fg);
+}
+.t-item:hover,.t-item.act{background:var(--ac-bg);color:var(--ac);font-weight:600}
+.t-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;background:var(--bd)}
+.t-dot.p{background:var(--warn)}.t-dot.d{background:var(--ok)}
+.res-list{list-style:none;padding:0;margin:0}
+.res-list li a{display:block;padding:8px 4px;border-bottom:1px solid var(--bd);cursor:pointer;color:var(--fg)}
+.res-list small{color:var(--mut)}
+
+/* Highlighting & Notes */
+.hl{background:rgba(255,196,0,.42);border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone;cursor:pointer}
+:root[data-t=dark] .hl{background:rgba(255,196,0,.28)}
+#hb{
+  position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  z-index:25;background:var(--fg);color:var(--bg);border-radius:24px;
+  padding:10px 20px;font:600 14px system-ui,-apple-system,sans-serif;
+  box-shadow:0 4px 16px #0004;white-space:nowrap;
+}
+#ts{
+  position:fixed;left:50%;bottom:calc(122px + env(safe-area-inset-bottom));transform:translate(-50%,8px);
+  z-index:40;background:var(--card);color:var(--fg);border:1px solid var(--bd);
+  border-radius:18px;padding:8px 14px;font:600 13.5px system-ui,-apple-system,sans-serif;
+  opacity:0;pointer-events:none;transition:.2s;box-shadow:0 4px 12px #0002;
+}
+#ts.o{opacity:1;transform:translate(-50%,0)}
+
+/* Notes View */
+.view-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  margin-bottom:14px;font-family:system-ui,-apple-system,sans-serif;
+}
+.view-head h2{margin:0;font-size:1.25em;color:var(--fg)}
+.btn-sm{
+  padding:6px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);
+  font:600 13px system-ui,-apple-system,sans-serif;color:var(--ac);
+}
+.note-grp{
+  border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-bottom:12px;background:var(--card);
+  font-family:system-ui,-apple-system,sans-serif;
+}
+.note-grp h3{margin:0 0 8px;font-size:15px;color:var(--ac)}
+.note-card{
+  background:var(--bg);border:1px solid var(--bd);border-radius:9px;padding:10px 12px;margin-top:8px;
+}
+.note-card p{margin:0 0 8px;font:15px/1.55 Georgia,serif}
+.note-act{display:flex;gap:14px;font:600 12.5px system-ui,-apple-system,sans-serif}
+.note-act button{color:var(--mut)}.note-act button.go{color:var(--ac)}.note-act button.del{color:var(--low)}
+
+/* Flashcards View */
+.fc-filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;font-family:system-ui,-apple-system,sans-serif}
+.fc-filters button{
+  padding:6px 11px;border-radius:99px;border:1px solid var(--bd);background:var(--card);
+  font:600 12.5px system-ui,-apple-system,sans-serif;color:var(--mut);
+}
+.fc-filters button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.fc-stats{
+  display:flex;align-items:center;gap:10px;margin-bottom:14px;
+  font:600 13px system-ui,-apple-system,sans-serif;color:var(--mut);
+}
+.fc-card{
+  background:var(--card);border:1px solid var(--bd);border-radius:16px;
+  padding:24px 20px;min-height:230px;display:flex;flex-direction:column;justify-content:space-between;
+  cursor:pointer;box-shadow:0 4px 18px #0001;transition:transform .15s;
+}
+.fc-card:active{transform:scale(.99)}
+.fc-meta{font:600 12px system-ui,-apple-system,sans-serif;color:var(--ac);display:flex;justify-content:space-between;gap:8px}
+.fc-body{margin:18px 0;font:19px/1.5 Georgia,serif;color:var(--fg)}
+.fc-ans{
+  margin-top:14px;padding-top:14px;border-top:1px dashed var(--bd);
+  font:16.5px/1.55 Georgia,serif;color:var(--fg);
+}
+.fc-hint{font:600 12px system-ui,-apple-system,sans-serif;color:var(--mut);text-align:center}
+.fc-controls{display:flex;gap:8px;margin-top:14px;font-family:system-ui,-apple-system,sans-serif}
+.fc-controls button{
+  flex:1;padding:11px 8px;border-radius:10px;border:1px solid var(--bd);
+  background:var(--card);font:600 14px system-ui,-apple-system,sans-serif;
+}
+.fc-controls button.good{background:var(--ok);border-color:var(--ok);color:#fff}
+.fc-controls button.again{border-color:var(--warn);color:var(--warn)}
+.empty-box{
+  text-align:center;padding:34px 18px;border:1px dashed var(--bd);border-radius:14px;
+  background:var(--card);font-family:system-ui,-apple-system,sans-serif;color:var(--mut);
+}
+</style>
+</head>
+<body>
+<header>
+  <button id="m" aria-label="Syllabus Menu">☰</button>
+  <span class="t" id="tt">RBI Grade B Management</span>
+  <button id="a1" aria-label="Smaller text">A−</button>
+  <button id="a2" aria-label="Larger text">A+</button>
+  <button id="lh" aria-label="Line spacing">↕</button>
+  <button id="th" aria-label="Theme">◐</button>
+  <button id="bk" aria-label="Bookmark">☆</button>
+</header>
+
+<div id="overallWrap">
+  <span id="overallTxt">Progress: 0%</span>
+  <div class="pbar-track"><div class="pbar-fill" id="overallBar"></div></div>
+</div>
+<div id="readBar"></div>
+
+<!-- View 1: Study Material -->
+<main id="vStudy" class="view">
+  <div id="sec"></div>
+</main>
+
+<!-- View 2: Notes -->
+<section id="vNotes" class="view" hidden>
+  <div class="view-head">
+    <h2>Highlighted Notes</h2>
+    <div style="display:flex;gap:6px">
+      <button class="btn-sm" id="nCopy">Copy All</button>
+      <button class="btn-sm" id="nExp">Export .md</button>
+    </div>
+  </div>
+  <div id="notesList"></div>
+</section>
+
+<!-- View 3: Flashcards -->
+<section id="vFlash" class="view" hidden>
+  <div class="view-head">
+    <h2>Flashcards</h2>
+    <button class="btn-sm" id="fcShuf">⇄ Shuffle</button>
+  </div>
+  <div class="fc-filters" id="fcFilters">
+    <button data-f="learned" class="on">Learned Topics</button>
+    <button data-f="all">All Topics</button>
+    <button data-f="review">Needs Review</button>
+    <button data-f="p1">Part 1</button>
+    <button data-f="p2">Part 2</button>
+  </div>
+  <div id="fcStage"></div>
+</section>
+
+<!-- Expandable Syllabus Drawer -->
+<div id="sh"></div>
+<aside id="d">
+  <input id="q" type="search" placeholder="Search syllabus &amp; textbooks…">
+  <button id="ins" hidden>⤓ Install offline app</button>
+  <div id="r"></div>
+  <div id="n"></div>
+</aside>
+
+<!-- Floating Highlight Pill & Toast -->
+<button id="hb" hidden></button>
+<div id="ts"></div>
+
+<!-- Bottom 3-Tab Switcher -->
+<nav id="tabs" aria-label="Main Sections">
+  <button data-tab="study" class="on"><span class="ico">📖</span><span>Study Material</span></button>
+  <button data-tab="notes"><span class="ico">✎</span><span>Notes</span><span class="bdg" id="bdgNotes" hidden>0</span></button>
+  <button data-tab="flash"><span class="ico">⚡</span><span>Flashcards</span><span class="bdg" id="bdgFlash" hidden>0</span></button>
+</nav>
+
+<script src="content.js"></script>
+<script src="flashcards.js"></script>
+<script>
+const D = window.SYLLABUS_DATA || { title: 'RBI Grade B Management', books: {}, parts: [], pages: {} };
+const FC = window.FLASHCARDS || [];
+const $ = s => document.querySelector(s);
+const R = document.documentElement;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// State
+const SK = 'rbi_mgmt_state_v1';
+const HK = 'rbi_mgmt_hl_v1';
+let st = {
+  tab: 'study',
+  curId: 't3',
+  y: 0,
+  fs: 18,
+  lh: 1.6,
+  t: null,
+  bm: [],
+  prog: {},     // topicId -> 0..100
+  done: {},     // topicId -> 1
+  openPart: { part1: true, part2: true },
+  openGrp: {},
+  fcFilter: 'learned',
+  fcKnown: {},  // fc_id -> 1 | 0 (0 = review again)
+};
+try { Object.assign(st, JSON.parse(localStorage.getItem(SK) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem(SK, JSON.stringify(st)); } catch (e) {} };
+
+let H = [];
+try { H = JSON.parse(localStorage.getItem(HK) || '[]'); } catch (e) {}
+
+// Flatten syllabus nodes in reading order
+const ALL_NODES = [];
+const NODE_MAP = {};
+const LEAF_IDS = [];
+D.parts.forEach((p, pi) => {
+  p.groups.forEach(g => {
+    if (g.overview) {
+      g.overview.partIdx = pi + 1;
+      g.overview.groupId = g.id;
+      g.overview.groupTitle = g.title;
+      g.overview.isOverview = true;
+      ALL_NODES.push(g.overview);
+      NODE_MAP[g.overview.id] = g.overview;
+    }
+    g.items.forEach(it => {
+      it.partIdx = pi + 1;
+      it.groupId = g.id;
+      it.groupTitle = g.title;
+      ALL_NODES.push(it);
+      NODE_MAP[it.id] = it;
+      LEAF_IDS.push(it.id);
+    });
+  });
+});
+
+// Build plain-text search index per node
+ALL_NODES.forEach(n => {
+  let txt = n.title + ' ' + n.groupTitle + ' ';
+  n.refs.forEach(ref => {
+    ref.pages.forEach(pg => {
+      const h = (D.pages[ref.book] && D.pages[ref.book][String(pg)]) || '';
+      if (h) txt += h.replace(/<[^>]+>/g, ' ') + ' ';
+    });
+  });
+  n.raw = txt.replace(/\s+/g, ' ');
+  n.lc = n.raw.toLowerCase();
+});
+
+// Toast
+let tt;
+function toast(m) {
+  const el = $('#ts'); el.textContent = m; el.classList.add('o');
+  clearTimeout(tt); tt = setTimeout(() => el.classList.remove('o'), 2200);
+}
+
+// Preferences
+function prefs() {
+  R.style.setProperty('--fs', st.fs + 'px');
+  R.style.setProperty('--lh', st.lh);
+  R.dataset.t = st.t || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+}
+
+// Progress Helpers
+function topicPct(id) {
+  if (st.done[id]) return 100;
+  return Math.max(0, Math.min(100, Math.round(st.prog[id] || 0)));
+}
+function barColor(pct) {
+  if (pct >= 100) return 'var(--ok)';
+  if (pct >= 50) return 'var(--ac)';
+  if (pct > 0) return 'var(--warn)';
+  return 'var(--bd)';
+}
+function updateOverall() {
+  const total = LEAF_IDS.length || 1;
+  const doneCount = LEAF_IDS.filter(id => st.done[id]).length;
+  const avgPct = Math.round(LEAF_IDS.reduce((acc, id) => acc + topicPct(id), 0) / total);
+  $('#overallTxt').textContent = `Overall: ${doneCount}/${total} learned (${avgPct}%)`;
+  const bar = $('#overallBar');
+  bar.style.width = avgPct + '%';
+  bar.style.background = avgPct >= 100 ? 'var(--ok)' : 'var(--ac)';
+
+  // Badges
+  const bN = $('#bdgNotes');
+  if (H.length) { bN.textContent = H.length; bN.hidden = false; } else bN.hidden = true;
+  const learnedCards = FC.filter(c => st.done[c.topicId]).length;
+  const bF = $('#bdgFlash');
+  if (learnedCards) { bF.textContent = learnedCards; bF.hidden = false; } else bF.hidden = true;
+}
+
+// Build Topic HTML from verbatim D.pages
+function buildTopicHtml(node) {
+  const isExt = node.status.includes('Refer External');
+  const isPart = node.status.includes('Partial');
+  const isDone = !!st.done[node.id];
+  let html = `<div class="topic-head">
+    <div class="topic-crumb">Part ${node.partIdx} · ${esc(node.groupTitle)}</div>
+    <h1>${esc(node.title)}</h1>
+    <div class="topic-actions">
+      <button class="pill ${isDone ? 'ok' : 'ac'}" id="btnDone">${isDone ? '✓ Learned' : '○ Mark Learned'}</button>
+      ${isExt && !isPart ? '<span class="pill warn">Refer External</span>' : ''}
+      ${isPart ? '<span class="pill warn">Partial — Refer External</span>' : ''}
+    </div>`;
+
+  if (node.refs.length) {
+    html += `<div class="book-jump">` + node.refs.map((r, idx) =>
+      `<button data-jmp="bk_${idx}">${esc(r.book)}: ${esc(r.label)}</button>`
+    ).join('') + `</div>`;
+  }
+  html += `</div>`;
+
+  if (isExt && !isPart) {
+    html += `<div class="ext-box"><strong>Refer External:</strong> This topic is not covered in the 6 uploaded reference textbooks. Use your external RBI Grade B notes or standard reference material for <em>${esc(node.title)}</em>.</div>`;
+  } else if (isPart) {
+    html += `<div class="ext-box"><strong>Partial Coverage (${esc(node.status)}):</strong> Below are the exact mapped excerpts from the uploaded textbooks. Supplement the remaining framework from external notes.</div>`;
+  }
+
+  if (!node.refs.length && !isExt) {
+    html += `<div class="ext-box">No direct page mapping for this item.</div>`;
+  }
+
+  node.refs.forEach((ref, idx) => {
+    const meta = D.books[ref.book] || { name: ref.book };
+    html += `<div class="book-banner" id="bk_${idx}">${esc(ref.book)} · ${esc(meta.name)}<small>${esc(ref.label)}</small></div>`;
+    let missingFer = 0;
+    ref.pages.forEach(pg => {
+      const pgHtml = D.pages[ref.book] && D.pages[ref.book][String(pg)];
+      if (pgHtml) {
+        html += `<div class="pgm">${esc(ref.book)} · p. ${pg}</div>` + pgHtml;
+      } else if (ref.book === 'FER') {
+        missingFer++;
+      }
+    });
+    if (missingFer > 0) {
+      html += `<div class="caption">[Note: ${missingFer} broad overview page(s) in Fernando (3e) are covered directly within the specific subtopics.]</div>`;
+    }
+  });
+
+  // Prev / Next navigation
+  const pos = ALL_NODES.findIndex(x => x.id === node.id);
+  const prev = ALL_NODES[pos - 1], next = ALL_NODES[pos + 1];
+  html += `<div class="nav">
+    ${prev ? `<button data-go="${prev.id}">← ${esc(prev.title)}</button>` : ''}
+    ${next ? `<button data-go="${next.id}">${esc(next.title)} →</button>` : ''}
+  </div>`;
+  return html;
+}
+
+// Render & Navigation
+function switchTab(tab) {
+  st.tab = tab;
+  save();
+  $('#vStudy').hidden = tab !== 'study';
+  $('#vNotes').hidden = tab !== 'notes';
+  $('#vFlash').hidden = tab !== 'flash';
+  $('#readBar').hidden = tab !== 'study';
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  if (tab === 'notes') renderNotes();
+  if (tab === 'flash') renderFlashcards();
+  if (tab === 'study') updScroll();
+}
+
+function goTopic(id, y, q) {
+  const node = NODE_MAP[id] || ALL_NODES[0];
+  if (!node) return;
+  st.curId = node.id;
+  st.openGrp[node.groupId] = true;
+  if (st.tab !== 'study') switchTab('study');
+  pend = null; hideP();
+  paintSec();
+  $('#tt').textContent = node.title;
+  document.title = node.title + ' · RBI Mgmt';
+  scrollTo(0, y || 0);
+  if (q) hlQuery(q);
+  drawer(0);
+  updScroll();
+  renderDrawer();
+  updateOverall();
+  save();
+}
+
+function hlQuery(q) {
+  const w = document.createTreeWalker($('#sec'), NodeFilter.SHOW_TEXT);
+  let n;
+  while (n = w.nextNode()) {
+    const k = n.nodeValue.toLowerCase().indexOf(q);
+    if (k >= 0) {
+      const r = document.createRange();
+      r.setStart(n, k); r.setEnd(n, k + q.length);
+      const m = document.createElement('mark');
+      r.surroundContents(m);
+      m.scrollIntoView({ block: 'center' });
+      return;
+    }
+  }
+}
+
+function updScroll() {
+  if (st.tab !== 'study') return;
+  const h = R.scrollHeight - innerHeight;
+  const p = h > 0 ? Math.min(1, scrollY / h) : 1;
+  $('#readBar').style.width = (p * 100) + '%';
+  st.y = scrollY;
+  const pct = Math.round(p * 100);
+  if (pct > (st.prog[st.curId] || 0)) st.prog[st.curId] = pct;
+  if (p >= 0.90 && !st.done[st.curId]) {
+    st.done[st.curId] = 1;
+    st.prog[st.curId] = 100;
+    const btn = $('#btnDone');
+    if (btn) { btn.className = 'pill ok'; btn.textContent = '✓ Learned'; }
+    updateOverall();
+    renderDrawer();
+  }
+  const hasBm = st.bm.some(b => b.id === st.curId && Math.abs(b.y - scrollY) < 280);
+  $('#bk').textContent = hasBm ? '★' : '☆';
+}
+
+// Drawer
+function drawer(o) {
+  $('#d').classList.toggle('o', !!o);
+  $('#sh').classList.toggle('o', !!o);
+}
+
+function renderDrawer() {
+  let h = '<div class="d-sec-title">Syllabus Topics</div>';
+  D.parts.forEach(part => {
+    const isOpenP = !!st.openPart[part.id];
+    h += `<button class="part-btn" data-part="${part.id}"><span>${esc(part.title)}</span><span>${isOpenP ? '▾' : '▸'}</span></button>`;
+    if (isOpenP) {
+      part.groups.forEach(g => {
+        const isOpenG = !!st.openGrp[g.id];
+        const total = g.items.length || 1;
+        const gPct = Math.round(g.items.reduce((a, it) => a + topicPct(it.id), 0) / total);
+        h += `<div class="grp">
+          <div class="grp-row">
+            <button class="grp-tgl" data-grp="${g.id}"><span>${isOpenG ? '▾' : '▸'} ${esc(g.title)}</span><small style="color:var(--mut)">${gPct}%</small></button>
+            ${g.overview ? `<button class="grp-read" data-go="${g.overview.id}">Full</button>` : ''}
+          </div>
+          <div class="grp-bar"><div style="width:${gPct}%;background:${barColor(gPct)}"></div></div>`;
+        if (isOpenG) {
+          h += `<div class="grp-items">` + g.items.map(it => {
+            const pct = topicPct(it.id);
+            const dotCls = pct >= 100 ? 'd' : (pct > 0 ? 'p' : '');
+            const actCls = it.id === st.curId ? 'act' : '';
+            const extTag = it.status.includes('Refer External') ? ' · <small style="color:var(--warn)">Ext</small>' : '';
+            return `<button class="t-item ${actCls}" data-go="${it.id}"><span>${esc(it.title)}${extTag}</span><span class="t-dot ${dotCls}"></span></button>`;
+          }).join('') + `</div>`;
+        }
+        h += `</div>`;
+      });
+    }
+  });
+
+  h += `<div class="d-sec-title">Bookmarks</div><ul class="res-list">` +
+    (st.bm.length ? st.bm.map((b, k) => `<li><a data-go="${b.id}" data-y="${b.y}">${esc(b.t)}</a><small data-rm="${k}" style="cursor:pointer;color:var(--low)">Remove</small></li>`).join('')
+      : '<li><small>Tap ☆ in the top bar to bookmark a spot.</small></li>') +
+    `</ul>`;
+  $('#n').innerHTML = h;
+}
+
+// Search
+function searchAll(q) {
+  q = q.trim().toLowerCase();
+  const out = [];
+  if (q.length < 3) return out;
+  for (const n of ALL_NODES) {
+    let k = -1, c = 0;
+    while ((k = n.lc.indexOf(q, k + 1)) >= 0 && c < 3) {
+      out.push({ id: n.id, title: n.title, sn: n.raw.slice(Math.max(0, k - 35), k + 85) });
+      c++;
+      if (out.length >= 45) return out;
+    }
+  }
+  return out;
+}
+$('#q').oninput = e => {
+  const q = e.target.value, res = searchAll(q);
+  $('#r').innerHTML = q.trim().length < 3 ? '' :
+    `<div class="d-sec-title">Results (${res.length})</div><ul class="res-list">` +
+    res.map(x => `<li><a data-go="${x.id}" data-q="${esc(q.trim().toLowerCase())}">${esc(x.sn)}…<br><small>${esc(x.title)}</small></a></li>`).join('') +
+    `</ul>`;
+};
+
+// ===== Highlights & Notes =====
+let pend = null, busy = 0;
+const sec = () => $('#sec');
+function showP(t) { const b = $('#hb'); b.textContent = t; b.hidden = false; }
+function hideP() { $('#hb').hidden = true; }
+
+const byPos = tid => H.filter(h => h.s === tid).sort((a, b) => a.a - b.a);
+const mdFor = tid => {
+  const n = NODE_MAP[tid];
+  return '# ' + (n ? n.title : tid) + '\n\n' + byPos(tid).map(h => '> ' + h.n).join('\n\n') + '\n';
+};
+let wq = Promise.resolve();
+function syncNotes(list) {
+  wq = wq.then(async () => {
+    try {
+      if (!navigator.storage || !navigator.storage.getDirectory) return;
+      const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('notes', { create: true });
+      for (const tid of (list || Object.keys(NODE_MAP))) {
+        const fname = tid + '.md';
+        if (H.some(h => h.s === tid)) {
+          const w = await (await d.getFileHandle(fname, { create: true })).createWritable();
+          await w.write(mdFor(tid)); await w.close();
+        } else {
+          try { await d.removeEntry(fname); } catch (e) {}
+        }
+      }
+    } catch (e) {}
+  });
+}
+function saveH(list) {
+  try { localStorage.setItem(HK, JSON.stringify(H)); } catch (e) { toast('Storage full'); }
+  updateOverall();
+  if (!list || list.length) syncNotes(list);
+}
+
+function tnodes() {
+  const w = document.createTreeWalker(sec(), NodeFilter.SHOW_TEXT), a = [];
+  let n, p = 0;
+  while (n = w.nextNode()) { a.push({ n, s: p }); p += n.nodeValue.length; }
+  return a;
+}
+function off(n, o) {
+  const r = document.createRange(); r.selectNodeContents(sec()); r.setEnd(n, o);
+  return r.toString().length;
+}
+function rangeAt(a, b) {
+  const r = document.createRange(); let s = 0, e = 0;
+  for (const x of tnodes()) {
+    const L = x.n.nodeValue.length;
+    if (!s && a < x.s + L) { r.setStart(x.n, Math.max(0, a - x.s)); s = 1; }
+    if (!e && b <= x.s + L) { r.setEnd(x.n, Math.max(0, b - x.s)); e = 1; break; }
+  }
+  return s && e ? r : null;
+}
+function textOf(a, b) {
+  const r = rangeAt(a, b); if (!r) return '';
+  const d = document.createElement('div'); d.appendChild(r.cloneContents());
+  return d.textContent.replace(/\s+/g, ' ').trim();
+}
+function wrapH(h) {
+  const todo = [];
+  for (const x of tnodes()) {
+    const L = x.n.nodeValue.length, s = Math.max(h.a, x.s) - x.s, e = Math.min(h.b, x.s + L) - x.s;
+    if (e > s && x.n.nodeValue.slice(s, e).trim()) todo.push([x.n, s, e]);
+  }
+  for (const [n, s, e] of todo) {
+    try {
+      const r = document.createRange(); r.setStart(n, s); r.setEnd(n, e);
+      const m = document.createElement('span'); m.className = 'hl'; m.dataset.h = h.id;
+      r.surroundContents(m);
+    } catch (err) {}
+  }
+}
+function paintSec() {
+  const root = sec(), node = NODE_MAP[st.curId];
+  if (!node) return;
+  root.innerHTML = buildTopicHtml(node);
+  const raw = root.textContent;
+  let dirty = 0;
+  H.filter(h => h.s === st.curId).forEach(h => {
+    if (raw.slice(h.a, h.b) !== h.t) {
+      const k = raw.indexOf(h.t);
+      if (k < 0) { h.lost = 1; return; }
+      h.a = k; h.b = k + h.t.length; dirty = 1;
+    }
+    delete h.lost;
+    wrapH(h);
+  });
+  if (dirty) saveH([]);
+}
+function repaint() { const y = scrollY; paintSec(); scrollTo(0, y); updScroll(); }
+
+function readSel() {
+  const s = getSelection();
+  if (!s || !s.rangeCount || s.isCollapsed) return null;
+  const r = s.getRangeAt(0), root = sec();
+  if (!root || !root.contains(r.commonAncestorContainer)) return null;
+  const raw = root.textContent;
+  let a = off(r.startContainer, r.startOffset), b = off(r.endContainer, r.endOffset);
+  while (a < b && /\s/.test(raw[a])) a++;
+  while (b > a && /\s/.test(raw[b - 1])) b--;
+  return b - a >= 2 ? { a, b } : null;
+}
+function addH(a, b) {
+  const tid = st.curId, ov = H.filter(h => h.s === tid && h.a < b && h.b > a);
+  ov.forEach(h => { a = Math.min(a, h.a); b = Math.max(b, h.b); });
+  H = H.filter(h => !ov.includes(h));
+  H.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+    s: tid, a, b, t: sec().textContent.slice(a, b), n: textOf(a, b), c: Date.now()
+  });
+  saveH([tid]);
+}
+
+let sct;
+document.addEventListener('selectionchange', () => {
+  clearTimeout(sct);
+  sct = setTimeout(() => {
+    if (busy || st.tab !== 'study') return;
+    const x = readSel();
+    if (x) { pend = x; showP('✎  Highlight'); }
+    else if (!(pend && pend.rm)) { pend = null; hideP(); }
+  }, 120);
+});
+const hb = $('#hb');
+hb.addEventListener('pointerdown', e => { e.preventDefault(); busy = 1; });
+hb.addEventListener('pointercancel', () => { busy = 0; });
+hb.addEventListener('pointerup', e => {
+  e.preventDefault(); busy = 0;
+  if (!pend) return;
+  const p = pend; pend = null; hideP();
+  try { getSelection().removeAllRanges(); } catch (err) {}
+  if (p.rm) {
+    H = H.filter(h => h.id !== p.rm);
+    saveH([st.curId]);
+    toast('Highlight removed');
+  } else {
+    addH(p.a, p.b);
+    toast('Highlighted · saved to Notes');
+  }
+  repaint();
+});
+
+// Notes View
+function allMd() {
+  const ids = [...new Set(H.map(h => h.s))];
+  return '# RBI Grade B Management — Notes\n\n' + ids.map(id => mdFor(id)).join('\n');
+}
+function renderNotes() {
+  const el = $('#notesList');
+  const ids = [...new Set(H.map(h => h.s))];
+  if (!ids.length) {
+    el.innerHTML = `<div class="empty-box"><h3>No highlights yet</h3><p>Select any text in <strong>Study Material</strong> and tap <strong>✎ Highlight</strong> to save key excerpts here.</p></div>`;
+    return;
+  }
+  el.innerHTML = ids.map(tid => {
+    const n = NODE_MAP[tid];
+    const title = n ? `${n.groupTitle} — ${n.title}` : tid;
+    return `<div class="note-grp"><h3>${esc(title)}</h3>` +
+      byPos(tid).map(h => `<div class="note-card"><p>${esc(h.n)}</p><div class="note-act"><button class="go" data-nj="${h.id}">Go to text</button><button class="del" data-nd="${h.id}">Remove</button></div></div>`).join('') +
+      `</div>`;
+  }).join('');
+}
+
+$('#nExp').onclick = () => {
+  if (!H.length) return toast('No highlights to export');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([allMd()], { type: 'text/markdown' }));
+  a.download = 'RBI_Grade_B_Management_Notes.md';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+};
+$('#nCopy').onclick = () => {
+  if (!H.length) return toast('No highlights to copy');
+  const txt = allMd();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => toast('Copied notes'), () => fallbackCopy(txt));
+  } else fallbackCopy(txt);
+};
+function fallbackCopy(txt) {
+  const ta = document.createElement('textarea');
+  ta.value = txt; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); toast('Copied notes'); } catch (e) { toast('Copy unavailable'); }
+  ta.remove();
+}
+
+// ===== Flashcards View =====
+let fcIdx = 0, fcFlipped = false, fcOrder = [];
+function getFcPool() {
+  let pool = FC;
+  if (st.fcFilter === 'learned') pool = FC.filter(c => st.done[c.topicId]);
+  else if (st.fcFilter === 'review') pool = FC.filter(c => st.fcKnown[c.id] === 0);
+  else if (st.fcFilter === 'p1') pool = FC.filter(c => (NODE_MAP[c.topicId] && NODE_MAP[c.topicId].partIdx === 1));
+  else if (st.fcFilter === 'p2') pool = FC.filter(c => (NODE_MAP[c.topicId] && NODE_MAP[c.topicId].partIdx === 2));
+  if (fcOrder.length === pool.length && pool.every(c => fcOrder.includes(c.id))) {
+    return fcOrder.map(id => pool.find(c => c.id === id)).filter(Boolean);
+  }
+  fcOrder = pool.map(c => c.id);
+  return pool;
+}
+function renderFlashcards() {
+  document.querySelectorAll('#fcFilters button').forEach(b => b.classList.toggle('on', b.dataset.f === st.fcFilter));
+  const pool = getFcPool();
+  const stage = $('#fcStage');
+  if (!pool.length) {
+    const msg = st.fcFilter === 'learned'
+      ? `<h3>No learned topics yet</h3><p>Mark topics as <strong>✓ Learned</strong> while studying (or scroll to the end of a topic) to unlock flashcards for those topics.</p><button class="btn-sm" id="fcAllBtn">Practice All ${FC.length} Flashcards</button>`
+      : `<h3>No cards in this filter</h3><p>Try switching to <strong>All Topics</strong>.</p><button class="btn-sm" id="fcAllBtn">Show All Cards</button>`;
+    stage.innerHTML = `<div class="empty-box">${msg}</div>`;
+    return;
+  }
+  if (fcIdx >= pool.length) fcIdx = 0;
+  const c = pool[fcIdx];
+  const knownCount = pool.filter(x => st.fcKnown[x.id] === 1).length;
+  const pct = Math.round(100 * knownCount / pool.length);
+  stage.innerHTML = `
+    <div class="fc-stats">
+      <span>Card ${fcIdx + 1} / ${pool.length}</span>
+      <div class="pbar-track"><div class="pbar-fill" style="width:${pct}%;background:var(--ok)"></div></div>
+      <span>${knownCount} mastered</span>
+    </div>
+    <div class="fc-card" id="fcCard">
+      <div class="fc-meta"><span>${esc(c.topic)}</span><span>${esc(c.source)}</span></div>
+      <div class="fc-body">${esc(c.front)}</div>
+      ${fcFlipped ? `<div class="fc-ans">${esc(c.back)}</div>` : `<div class="fc-hint">Tap card to reveal answer</div>`}
+    </div>
+    <div class="fc-controls">
+      <button id="fcPrev">← Prev</button>
+      <button class="again" id="fcAgain">↻ Review</button>
+      <button class="good" id="fcGood">✓ Got it</button>
+      <button id="fcNext">Next →</button>
+    </div>`;
+}
+
+// Global Event Delegation
+document.addEventListener('click', e => {
+  const t = e.target;
+  // Tab switching
+  const tabBtn = t.closest('#tabs button');
+  if (tabBtn) { switchTab(tabBtn.dataset.tab); return; }
+
+  // Highlight remove prompt
+  if (pend && pend.rm && !t.closest('.hl') && !t.closest('#hb')) { pend = null; hideP(); }
+  if (t.closest('#sec .hl') && !t.closest('[data-go]') && getSelection().isCollapsed) {
+    pend = { rm: t.closest('.hl').dataset.h };
+    showP('✕  Remove highlight');
+    return;
+  }
+
+  // Mark Learned toggle
+  if (t.id === 'btnDone') {
+    if (st.done[st.curId]) { delete st.done[st.curId]; st.prog[st.curId] = 50; }
+    else { st.done[st.curId] = 1; st.prog[st.curId] = 100; }
+    save(); paintSec(); updateOverall(); renderDrawer();
+    return;
+  }
+
+  // Book section jump
+  const jmp = t.closest('[data-jmp]');
+  if (jmp) {
+    const el = document.getElementById(jmp.dataset.jmp);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+
+  // Drawer expand/collapse
+  const pb = t.closest('[data-part]');
+  if (pb) { st.openPart[pb.dataset.part] = !st.openPart[pb.dataset.part]; save(); renderDrawer(); return; }
+  const gb = t.closest('[data-grp]');
+  if (gb) { st.openGrp[gb.dataset.grp] = !st.openGrp[gb.dataset.grp]; save(); renderDrawer(); return; }
+
+  // Remove bookmark
+  if (t.dataset.rm !== undefined) { st.bm.splice(+t.dataset.rm, 1); save(); renderDrawer(); updScroll(); return; }
+
+  // Navigate to topic
+  const go = t.closest('[data-go]');
+  if (go) { goTopic(go.dataset.go, +go.dataset.y || 0, go.dataset.q); return; }
+
+  // Notes actions
+  const nj = t.closest('[data-nj]');
+  if (nj) {
+    const h = H.find(x => x.id === nj.dataset.nj);
+    if (!h) return;
+    goTopic(h.s, 0);
+    setTimeout(() => {
+      const el = document.querySelector(`[data-h="${h.id}"]`);
+      if (el) el.scrollIntoView({ block: 'center' });
+    }, 60);
+    return;
+  }
+  const nd = t.closest('[data-nd]');
+  if (nd) {
+    const h = H.find(x => x.id === nd.dataset.nd);
+    if (!h) return;
+    H = H.filter(x => x !== h);
+    saveH([h.s]);
+    if (h.s === st.curId) paintSec();
+    renderNotes();
+    toast('Highlight removed');
+    return;
+  }
+
+  // Flashcards actions
+  const ff = t.closest('#fcFilters button');
+  if (ff) { st.fcFilter = ff.dataset.f; fcIdx = 0; fcFlipped = false; fcOrder = []; save(); renderFlashcards(); return; }
+  if (t.id === 'fcAllBtn') { st.fcFilter = 'all'; fcIdx = 0; fcFlipped = false; fcOrder = []; save(); renderFlashcards(); return; }
+  if (t.closest('#fcCard')) { fcFlipped = !fcFlipped; renderFlashcards(); return; }
+  if (t.id === 'fcPrev') { const p = getFcPool(); fcIdx = (fcIdx - 1 + p.length) % p.length; fcFlipped = false; renderFlashcards(); return; }
+  if (t.id === 'fcNext') { const p = getFcPool(); fcIdx = (fcIdx + 1) % p.length; fcFlipped = false; renderFlashcards(); return; }
+  if (t.id === 'fcGood' || t.id === 'fcAgain') {
+    const p = getFcPool(); const c = p[fcIdx];
+    if (c) { st.fcKnown[c.id] = t.id === 'fcGood' ? 1 : 0; save(); }
+    fcIdx = (fcIdx + 1) % Math.max(1, p.length); fcFlipped = false; renderFlashcards();
+    return;
+  }
+});
+
+$('#fcShuf').onclick = () => {
+  const pool = getFcPool();
+  fcOrder = pool.map(c => c.id).sort(() => Math.random() - 0.5);
+  fcIdx = 0; fcFlipped = false; renderFlashcards(); toast('Shuffled');
+};
+
+// Header controls
+$('#m').onclick = () => drawer(1);
+$('#sh').onclick = () => drawer(0);
+$('#a1').onclick = () => { st.fs = Math.max(13, st.fs - 1); prefs(); save(); };
+$('#a2').onclick = () => { st.fs = Math.min(28, st.fs + 1); prefs(); save(); };
+$('#lh').onclick = () => { st.lh = st.lh >= 1.9 ? 1.4 : +(st.lh + 0.15).toFixed(2); prefs(); save(); };
+$('#th').onclick = () => { st.t = R.dataset.t === 'dark' ? 'light' : 'dark'; prefs(); save(); };
+$('#bk').onclick = () => {
+  const k = st.bm.findIndex(b => b.id === st.curId && Math.abs(b.y - scrollY) < 280);
+  if (k >= 0) st.bm.splice(k, 1);
+  else {
+    const node = NODE_MAP[st.curId];
+    const pct = Math.round(100 * scrollY / Math.max(1, R.scrollHeight - innerHeight));
+    st.bm.push({ id: st.curId, y: Math.round(scrollY), t: (node ? node.title : st.curId) + ' · ' + pct + '%' });
+  }
+  save(); renderDrawer(); updScroll();
+};
+
+let tm;
+addEventListener('scroll', () => { updScroll(); clearTimeout(tm); tm = setTimeout(save, 400); }, { passive: true });
+
+// Init
+prefs();
+goTopic(st.curId, st.y);
+if (st.tab !== 'study') switchTab(st.tab);
+
+// Service Worker & Install Prompt
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+    try { if (!localStorage.getItem('rbi_mgmt_off')) { localStorage.setItem('rbi_mgmt_off', '1'); toast('Ready to use offline'); } } catch (e) {}
+  }).catch(() => {});
+}
+let dip;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); dip = e; $('#ins').hidden = false; });
+$('#ins').onclick = async () => { if (!dip) return; dip.prompt(); try { await dip.userChoice; } catch (e) {} dip = null; $('#ins').hidden = true; };
+addEventListener('appinstalled', () => { $('#ins').hidden = true; });
+</script>
+</body>
+</html>
